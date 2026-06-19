@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Calendar, User, Shield, ArrowLeft, Lock, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,28 @@ import { Separator } from "@/components/ui/separator";
 import { useSession } from "@/lib/auth-client";
 
 export default function ProfilePage() {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    clientSnapshot,
+    serverSnapshot
+  );
+
+  if (!mounted) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div>Loading...</div>
+      </div>
+    );
+  }
+
+  return <ProfileContent />;
+}
+
+const emptySubscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
+function ProfileContent() {
   const { data: session, isPending } = useSession();
   const router = useRouter();
   const [editProfileOpen, setEditProfileOpen] = useState(false);

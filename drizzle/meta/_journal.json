@@ -15,6 +15,34 @@
       "when": 1766719908715,
       "tag": "0001_last_warpath",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1780410144295,
+      "tag": "0002_wet_silverclaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1780494234262,
+      "tag": "0003_absent_texas_twister",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1781890323751,
+      "tag": "0004_nebulous_namora",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1781892000000,
+      "tag": "0005_seed_admin_profile",
+      "breakpoints": true
     }
   ]
 }

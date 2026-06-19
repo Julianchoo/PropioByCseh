@@ -24,6 +24,9 @@ const serverEnvSchema = z.object({
   // Storage
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
 
+  // Protected automation
+  CRON_SECRET: z.string().optional(),
+
   // App
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -106,6 +109,10 @@ export function checkEnv(): void {
 
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     warnings.push("BLOB_READ_WRITE_TOKEN is not set. Using local storage for file uploads.");
+  }
+
+  if (!process.env.CRON_SECRET) {
+    warnings.push("CRON_SECRET is not set. Automatic report endpoints should stay disabled.");
   }
 
   // Log warnings in development

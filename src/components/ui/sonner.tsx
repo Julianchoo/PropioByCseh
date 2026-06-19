@@ -1,5 +1,6 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -10,7 +11,25 @@ import {
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+const emptySubscribe = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    clientSnapshot,
+    serverSnapshot
+  )
+
+  if (!mounted) {
+    return null
+  }
+
+  return <MountedToaster {...props} />
+}
+
+const MountedToaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()
   const resolvedTheme: "system" | "light" | "dark" =
     theme === "light" || theme === "dark" ? theme : "system"

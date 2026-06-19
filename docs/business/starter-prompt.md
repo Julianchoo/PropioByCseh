@@ -62,8 +62,58 @@ The only things to preserve are:
 The project already includes several shadcn/ui components (button, dialog, avatar, etc.) and follows their design system. Always check the [shadcn/ui documentation](https://ui.shadcn.com/docs/components) for available components before implementing alternatives.
 
 ## What I Want to Build
+Tengo una desarrolladora inmobiliaria llamada "Propio by Cseh"
+Necesito construir una aplicación para administrar multiples proyectos inmobiliarios.
 
-Basic todo list app with the ability for users to add, remove, update, complete and view todos.
+La app debe soportar una entidad `proyectos`. Cada proyecto representa un edificio o desarrollo distinto y tiene sus propios datos: nombre, ubicación, descripción, imágenes, estado, configuración comercial, landing pública y reglas operativas.
+
+Todas las entidades operativas deben estar asociadas a un proyecto:
+
+- Departamentos/unidades pertenecen a un proyecto.
+- Leads pertenecen a un proyecto.
+- Reservas pertenecen a un proyecto y a un departamento de ese mismo proyecto.
+- Reportes, documentos, emails y exportaciones deben poder filtrarse por proyecto.
+
+El backend/CRM debe manejar:
+
+- Proyectos: alta, edición, activación/desactivación, datos públicos para landing y configuración interna.
+- Departamentos/unidades por proyecto: inventario con edificio/proyecto, piso, unidad, tipología, ambiente(s), superficie cubierta, superficie semicubierta/balcón, superficie total, orientación, estado, precio base, precio por etapa/lista, valor por m2, anticipo, saldo, cuotas, cochera/baulera si aplica, fecha estimada de entrega y notas.
+- Leads por proyecto: nombre, teléfono, email, mensaje, estado, notas, asignación a comercial y datos completos del comprador.
+- Usuarios: roles `admin` y `comercial`.
+- Reservas: entidad separada del departamento, asociada a proyecto, unidad y opcionalmente a lead. Un departamento puede tener como máximo una reserva activa.
+- Documentos: generación de DOCX por proyecto, usando templates configurables o seleccionables según el proyecto.
+
+Reglas de permisos:
+
+- Admin puede ver y editar todos los proyectos, usuarios, leads, departamentos, reservas, precios y datos de las unidades.
+- Comercial solo puede trabajar sobre los proyectos y leads/unidades que tenga asignados o permitidos.
+- Comercial puede reservar departamentos usando un lead existente del mismo proyecto.
+- No se debe permitir crear una reserva con un lead de otro proyecto.
+- No se debe permitir reservar un departamento sin lead.
+- Si un departamento está reservado, solo el admin o el comercial que tomó esa reserva puede modificar o liberar esa reserva.
+- Una reserva activa pone el departamento en estado `reservado`.
+- Una reserva realizada pone el departamento en estado `vendido`.
+- Cancelar/vencer una reserva debe liberar o sincronizar el estado del departamento según corresponda.
+
+Flujos importantes:
+
+- Landing pública por proyecto/edificio, con formulario de contacto que crea leads en ese proyecto.
+- CRM con selector de proyecto activo.
+- Listado y filtros de leads por proyecto.
+- Listado y filtros de departamentos por proyecto, estado, piso, unidad, tipología, ambientes, superficie, precio y búsqueda general.
+- Detalle de departamento con asociación de lead, carga de reserva y edición según permisos.
+- Vista de reservas filtrable por proyecto, estado, comercial, forma de pago y fechas.
+- Exportación de reservas a Excel, siempre filtrable por proyecto.
+- Generación de documentos DOCX para boleto y recibo de reserva tomando datos del proyecto, departamento, lead y reserva.
+- Reset administrativo de contraseña: admin genera contraseña temporal, la contraseña anterior deja de funcionar y el usuario queda obligado a cambiarla en el próximo login.
+- Endpoints protegidos por `CRON_SECRET` para reportes automáticos. Los reportes deben poder ejecutarse por proyecto o para todos los proyectos, separando claramente la información de cada uno.
+
+Requisitos de diseño de datos:
+
+- Agregar `proyectoId` a departamentos, leads y reservas.
+- Validar en backend que toda operación respete la pertenencia al mismo proyecto.
+- Evitar mezclar datos entre proyectos en queries, reportes, documentos y permisos.
+- Las búsquedas globales del CRM deben permitir filtrar por proyecto o ver todos si el usuario es admin.
 
 ## Request
 

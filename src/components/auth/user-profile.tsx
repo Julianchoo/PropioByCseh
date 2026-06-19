@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, LogOut } from "lucide-react";
@@ -15,7 +16,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSession, signOut } from "@/lib/auth-client";
 
+const emptySubscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
 export function UserProfile() {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    clientSnapshot,
+    serverSnapshot
+  );
+
+  if (!mounted) {
+    return <div>Loading...</div>;
+  }
+
+  return <UserProfileContent />;
+}
+
+function UserProfileContent() {
   const { data: session, isPending } = useSession();
   const router = useRouter();
 
@@ -30,9 +49,6 @@ export function UserProfile() {
           <Button variant="ghost" size="sm">
             Sign in
           </Button>
-        </Link>
-        <Link href="/register">
-          <Button size="sm">Sign up</Button>
         </Link>
       </div>
     );

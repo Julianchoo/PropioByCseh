@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Agentic Coding Boilerplate",
-    short_name: "Agentic",
+    name: "Propio by Cseh",
+    short_name: "Propio",
     description:
-      "Complete agentic coding boilerplate with authentication, database, AI integration, and modern tooling",
+      "CRM inmobiliario para proyectos, unidades, leads, reservas, documentos y reportes.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

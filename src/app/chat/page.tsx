@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useEffect, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useChat } from "@ai-sdk/react";
 import { Copy, Check, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -181,7 +186,9 @@ function ThinkingIndicator() {
   return (
     <div className="flex items-center gap-2 p-3 rounded-lg bg-muted max-w-[80%]">
       <Loader2 className="h-4 w-4 animate-spin" />
-      <span className="text-sm text-muted-foreground">AI is thinking...</span>
+      <span className="text-sm text-muted-foreground">
+        El asistente esta procesando...
+      </span>
     </div>
   );
 }
@@ -189,6 +196,24 @@ function ThinkingIndicator() {
 const STORAGE_KEY = "chat-messages";
 
 export default function ChatPage() {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    clientSnapshot,
+    serverSnapshot
+  );
+
+  if (!mounted) {
+    return <div className="container mx-auto px-4 py-12">Loading...</div>;
+  }
+
+  return <ChatContent />;
+}
+
+const emptySubscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
+function ChatContent() {
   const { data: session, isPending } = useSession();
   const { messages, sendMessage, status, error, setMessages } = useChat({
     onError: (err) => {
@@ -247,14 +272,14 @@ export default function ChatPage() {
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6 pb-4 border-b">
-          <h1 className="text-2xl font-bold">AI Chat</h1>
+          <h1 className="text-2xl font-bold">Asistente comercial</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm text-muted-foreground">
-              Welcome, {session.user.name}!
+              Sesion: {session.user.name}
             </span>
             {messages.length > 0 && (
               <Button variant="ghost" size="sm" onClick={clearMessages}>
-                Clear chat
+                Limpiar conversacion
               </Button>
             )}
           </div>
@@ -271,7 +296,7 @@ export default function ChatPage() {
         <div className="min-h-[50vh] overflow-y-auto space-y-4 mb-4">
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground py-12">
-              Start a conversation with AI
+              Consulta sobre proyectos, unidades, reservas o documentos.
             </div>
           )}
           {messages.map((message) => {
@@ -293,7 +318,7 @@ export default function ChatPage() {
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">
-                      {message.role === "user" ? "You" : "AI"}
+                      {message.role === "user" ? "Usuario" : "Asistente"}
                     </span>
                     {timestamp && (
                       <span className="text-xs opacity-60">{timestamp}</span>
@@ -327,7 +352,7 @@ export default function ChatPage() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message..."
+            placeholder="Escribe una consulta comercial..."
             className="flex-1 p-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
             disabled={isStreaming}
           />
@@ -335,10 +360,10 @@ export default function ChatPage() {
             {isStreaming ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Sending
+                Enviando
               </>
             ) : (
-              "Send"
+              "Enviar"
             )}
           </Button>
         </form>

@@ -1,0 +1,2 @@
+CREATE TYPE "public"."tipo_unidad" AS ENUM('departamento', 'cochera', 'baulera');--> statement-breakpoint
+ALTER TABLE "departamentos" ADD COLUMN "tipo_unidad" "tipo_unidad" DEFAULT 'departamento' NOT NULL;
