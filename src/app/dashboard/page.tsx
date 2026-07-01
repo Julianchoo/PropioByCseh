@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import Link from "next/link";
-import { Building2, CalendarClock, HomeIcon, Users } from "lucide-react";
+import { Building2, CalendarClock, CreditCard, HomeIcon, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -131,7 +131,7 @@ function DashboardContent() {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <Button asChild variant="outline">
           <Link href="/dashboard/unidades">
             <HomeIcon data-icon="inline-start" />
@@ -148,6 +148,12 @@ function DashboardContent() {
           <Link href="/dashboard/leads">
             <Users data-icon="inline-start" />
             Ver leads
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/dashboard/cuotas">
+            <CreditCard data-icon="inline-start" />
+            Ver cuotas
           </Link>
         </Button>
       </div>

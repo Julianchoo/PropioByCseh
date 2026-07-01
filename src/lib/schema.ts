@@ -128,6 +128,23 @@ export const reservaEstadoEnum = pgEnum("reserva_estado", [
   "cancelada",
   "vencida",
 ]);
+export const modalidadContratoEnum = pgEnum("modalidad_contrato", [
+  "usd_fijo",
+  "pesos_cac",
+  "requiere_revision",
+]);
+export const monedaPagoEnum = pgEnum("moneda_pago", ["usd", "ars"]);
+export const estadoCuotaEnum = pgEnum("estado_cuota", [
+  "pendiente",
+  "calculada",
+  "proyectada",
+  "pendiente_indice",
+  "vencida",
+  "parcial_vencida",
+  "pagada",
+  "cancelada",
+]);
+export const estadoPagoEnum = pgEnum("estado_pago", ["activo", "anulado"]);
 export const documentoTipoEnum = pgEnum("documento_tipo", ["boleto", "recibo_reserva", "otro"]);
 export const generatedDocumentStatusEnum = pgEnum("generated_document_status", [
   "pendiente",
@@ -318,6 +335,13 @@ export const reservas = pgTable(
     formaPago: text("forma_pago"),
     montoReserva: numeric("monto_reserva", { precision: 14, scale: 2 }),
     precioAcordado: numeric("precio_acordado", { precision: 14, scale: 2 }),
+    modalidadContrato: modalidadContratoEnum("modalidad_contrato"),
+    cantidadCuotas: integer("cantidad_cuotas"),
+    cuotaMensual: numeric("cuota_mensual", { precision: 14, scale: 2 }),
+    saldoFinanciado: numeric("saldo_financiado", { precision: 14, scale: 2 }),
+    fechaReserva: date("fecha_reserva"),
+    fechaFirma: date("fecha_firma"),
+    tipoCambioBna: numeric("tipo_cambio_bna", { precision: 14, scale: 4 }),
     expiresAt: timestamp("expires_at"),
     realizadaAt: timestamp("realizada_at"),
     canceladaAt: timestamp("cancelada_at"),
@@ -340,12 +364,146 @@ export const reservas = pgTable(
       columns: [table.proyectoId, table.leadId],
       foreignColumns: [leads.proyectoId, leads.id],
     }).onDelete("restrict"),
+    unique("reservas_proyecto_id_unique").on(table.proyectoId, table.id),
     uniqueIndex("reservas_active_departamento_unique_idx")
       .on(table.departamentoId)
       .where(sql`${table.estado} = 'activa'`),
     index("reservas_proyecto_estado_idx").on(table.proyectoId, table.estado),
     index("reservas_comercial_idx").on(table.comercialId),
     index("reservas_fechas_idx").on(table.proyectoId, table.createdAt),
+  ]
+);
+
+export const contratos = pgTable(
+  "contratos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proyectoId: uuid("proyecto_id").notNull(),
+    reservaId: uuid("reserva_id").notNull(),
+    modalidad: modalidadContratoEnum("modalidad").notNull(),
+    fechaInicio: date("fecha_inicio").notNull(),
+    fechaPrimerVencimiento: date("fecha_primer_vencimiento").notNull(),
+    cantidadCuotas: integer("cantidad_cuotas").notNull(),
+    diaVencimiento: integer("dia_vencimiento").default(10).notNull(),
+    saldoInicial: numeric("saldo_inicial", { precision: 14, scale: 2 }).notNull(),
+    cuotaBase: numeric("cuota_base", { precision: 14, scale: 2 }).notNull(),
+    monedaBase: monedaPagoEnum("moneda_base").notNull(),
+    tipoCambioBna: numeric("tipo_cambio_bna", { precision: 14, scale: 4 }),
+    periodoBaseCac: text("periodo_base_cac"),
+    indiceBaseCac: numeric("indice_base_cac", { precision: 14, scale: 4 }),
+    requiereRevision: boolean("requiere_revision").default(false).notNull(),
+    observaciones: text("observaciones"),
+    creadoPorUserId: text("creado_por_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    creadoPorEmail: text("creado_por_email"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "contratos_reserva_same_project_fk",
+      columns: [table.proyectoId, table.reservaId],
+      foreignColumns: [reservas.proyectoId, reservas.id],
+    }).onDelete("restrict"),
+    uniqueIndex("contratos_reserva_unique_idx").on(table.reservaId),
+    unique("contratos_proyecto_id_unique").on(table.proyectoId, table.id),
+    index("contratos_proyecto_modalidad_idx").on(table.proyectoId, table.modalidad),
+  ]
+);
+
+export const cuotas = pgTable(
+  "cuotas",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proyectoId: uuid("proyecto_id").notNull(),
+    contratoId: uuid("contrato_id").notNull(),
+    numero: integer("numero").notNull(),
+    fechaVencimiento: date("fecha_vencimiento").notNull(),
+    periodoCac: text("periodo_cac"),
+    indiceCac: numeric("indice_cac", { precision: 14, scale: 4 }),
+    importeBase: numeric("importe_base", { precision: 14, scale: 2 }).notNull(),
+    importeAjustado: numeric("importe_ajustado", { precision: 14, scale: 2 }),
+    moneda: monedaPagoEnum("moneda").notNull(),
+    saldo: numeric("saldo", { precision: 14, scale: 2 }).notNull(),
+    estado: estadoCuotaEnum("estado").default("pendiente").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "cuotas_contrato_same_project_fk",
+      columns: [table.proyectoId, table.contratoId],
+      foreignColumns: [contratos.proyectoId, contratos.id],
+    }).onDelete("cascade"),
+    uniqueIndex("cuotas_contrato_numero_unique_idx").on(table.contratoId, table.numero),
+    unique("cuotas_proyecto_id_unique").on(table.proyectoId, table.id),
+    index("cuotas_proyecto_estado_idx").on(table.proyectoId, table.estado),
+    index("cuotas_vencimiento_idx").on(table.proyectoId, table.fechaVencimiento),
+  ]
+);
+
+export const pagos = pgTable(
+  "pagos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proyectoId: uuid("proyecto_id").notNull(),
+    contratoId: uuid("contrato_id").notNull(),
+    cuotaId: uuid("cuota_id").notNull(),
+    fechaPago: date("fecha_pago").notNull(),
+    monto: numeric("monto", { precision: 14, scale: 2 }).notNull(),
+    moneda: monedaPagoEnum("moneda").notNull(),
+    medio: text("medio"),
+    observacion: text("observacion"),
+    estado: estadoPagoEnum("estado").default("activo").notNull(),
+    creadoPorUserId: text("creado_por_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    creadoPorEmail: text("creado_por_email"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "pagos_contrato_same_project_fk",
+      columns: [table.proyectoId, table.contratoId],
+      foreignColumns: [contratos.proyectoId, contratos.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "pagos_cuota_same_project_fk",
+      columns: [table.proyectoId, table.cuotaId],
+      foreignColumns: [cuotas.proyectoId, cuotas.id],
+    }).onDelete("restrict"),
+    index("pagos_cuota_idx").on(table.cuotaId),
+    index("pagos_contrato_idx").on(table.contratoId),
+  ]
+);
+
+export const indicesCac = pgTable(
+  "indices_cac",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    periodo: text("periodo").notNull(),
+    valor: numeric("valor", { precision: 14, scale: 4 }).notNull(),
+    fuente: text("fuente"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("indices_cac_periodo_unique_idx").on(table.periodo),
+    index("indices_cac_periodo_idx").on(table.periodo),
   ]
 );
 

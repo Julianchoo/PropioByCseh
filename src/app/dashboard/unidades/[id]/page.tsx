@@ -10,7 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarPlus, Save } from "lucide-react";
+import { ArrowLeft, Calculator, CalendarPlus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth-client";
+import { paymentPlanFromFields, type PaymentPlan } from "@/lib/payment-plan";
 import {
   AuthRequiredCard,
   formatUsd,
@@ -48,23 +49,49 @@ type UnitForm = {
   superficieTotalM2: string;
   orientacion: string;
   precioLista: string;
-  valorM2: string;
 };
 
 type ReservationForm = {
   leadId: string;
-  formaPago: string;
+  planPago: PaymentPlan | "";
   montoReserva: string;
   precioAcordado: string;
+  cantidadCuotas: string;
+  cuotaMensual: string;
+  saldoFinanciado: string;
+  fechaReserva: string;
+  fechaFirma: string;
+  tipoCambioBna: string;
   notas: string;
 };
 
 const emptyReservationForm: ReservationForm = {
   leadId: "",
-  formaPago: "",
+  planPago: "",
   montoReserva: "",
   precioAcordado: "",
+  cantidadCuotas: "",
+  cuotaMensual: "",
+  saldoFinanciado: "",
+  fechaReserva: "",
+  fechaFirma: "",
+  tipoCambioBna: "",
   notas: "",
+};
+
+type CalculatorForm = {
+  precio: string;
+  anticipo: string;
+  tasa: string;
+  plazo: string;
+};
+
+type CalculatorResult = {
+  saldo: number;
+  cuotaMensual: number;
+  totalFinanciado: number;
+  precioTotalNominal: number;
+  plazo: number;
 };
 
 export default function UnitDetailPage() {
@@ -95,9 +122,13 @@ function UnitDetailContent() {
   const [unitForm, setUnitForm] = useState<UnitForm | null>(null);
   const [reservationForm, setReservationForm] =
     useState<ReservationForm>(emptyReservationForm);
+  const [calculatorForm, setCalculatorForm] = useState<CalculatorForm>(() =>
+    createCalculatorForm(null, null)
+  );
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [soldEditUnlocked, setSoldEditUnlocked] = useState(false);
 
   const department = useMemo(
     () => projectData?.departamentos.find((item) => item.id === unitId) ?? null,
@@ -107,12 +138,21 @@ function UnitDetailContent() {
     () =>
       projectData?.reservas.find(
         (reservation) =>
-          reservation.departamentoId === unitId && reservation.estado === "activa"
+          reservation.departamentoId === unitId &&
+            (reservation.estado === "activa" || reservation.estado === "realizada")
       ) ?? null,
     [projectData?.reservas, unitId]
   );
   const selectedLead = projectData?.leads.find(
     (lead) => lead.id === reservationForm.leadId
+  );
+  const calculatedValorM2 = calculateValorM2(
+    unitForm?.precioLista,
+    unitForm?.superficieTotalM2
+  );
+  const calculatorResult = useMemo(
+    () => calculateReservationCalculator(calculatorForm),
+    [calculatorForm]
   );
   const canEditReservation =
     department?.estado === "disponible" ||
@@ -141,7 +181,8 @@ function UnitDetailContent() {
       const loadedReservation =
         data.reservas.find(
           (reservation) =>
-            reservation.departamentoId === unitId && reservation.estado === "activa"
+            reservation.departamentoId === unitId &&
+            (reservation.estado === "activa" || reservation.estado === "realizada")
         ) ?? null;
 
       if (!loadedDepartment) {
@@ -154,6 +195,7 @@ function UnitDetailContent() {
       setProjectData(data);
       setUnitForm(formFromDepartment(loadedDepartment));
       setReservationForm(formFromReservation(loadedReservation));
+      setCalculatorForm(createCalculatorForm(loadedDepartment, loadedReservation));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error cargando unidad.");
     } finally {
@@ -187,7 +229,10 @@ function UnitDetailContent() {
       const response = await fetch(`/api/departamentos/${department.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ departamento: unitRequestBody(unitForm) }),
+        body: JSON.stringify({
+          departamento: unitRequestBody(unitForm),
+          confirmarEdicionVendida: soldEditUnlocked,
+        }),
       });
 
       if (!response.ok) {
@@ -222,7 +267,10 @@ function UnitDetailContent() {
       const response = await fetch(`/api/departamentos/${department.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reserva: reservationRequestBody(reservationForm) }),
+        body: JSON.stringify({
+          reserva: reservationRequestBody(reservationForm),
+          confirmarEdicionVendida: soldEditUnlocked,
+        }),
       });
 
       if (!response.ok) {
@@ -236,6 +284,21 @@ function UnitDetailContent() {
     } finally {
       setSaving(null);
     }
+  };
+
+  const updateCalculatorValue = (key: keyof CalculatorForm, value: number) => {
+    setCalculatorForm((current) => ({ ...current, [key]: String(value) }));
+  };
+
+  const applyCalculatorToReservation = (result: CalculatorResult) => {
+    setReservationForm((current) => ({
+      ...current,
+      planPago: current.planPago || "financiado_usd",
+      precioAcordado: String(result.precioTotalNominal),
+      cantidadCuotas: String(result.plazo),
+      cuotaMensual: String(result.cuotaMensual),
+      saldoFinanciado: String(result.totalFinanciado),
+    }));
   };
 
   if (isPending) {
@@ -373,13 +436,14 @@ function UnitDetailContent() {
                   <TextField
                     label="Precio lista"
                     value={unitForm.precioLista}
+                    type="number"
                     onChange={(value) => updateUnitForm(setUnitForm, "precioLista", value)}
                   />
-                  <TextField
-                    label="Valor m2"
-                    value={unitForm.valorM2}
-                    onChange={(value) => updateUnitForm(setUnitForm, "valorM2", value)}
-                  />
+                  <Field label="Valor m2">
+                    <div className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm">
+                      {calculatedValorM2 ? formatUsd(calculatedValorM2) : "-"}
+                    </div>
+                  </Field>
                 </div>
                 <Button type="submit" disabled={saving === "unit"} className="w-fit">
                   <Save data-icon="inline-start" />
@@ -430,17 +494,31 @@ function UnitDetailContent() {
                     ))}
                   </select>
                 </Field>
-                <TextField
-                  label="Forma de pago"
-                  value={reservationForm.formaPago}
-                  disabled={!canEditReservation}
-                  onChange={(value) =>
-                    updateReservationForm(setReservationForm, "formaPago", value)
-                  }
-                />
+                <Field label="Plan de pago">
+                  <select
+                    required
+                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                    value={reservationForm.planPago}
+                    disabled={!canEditReservation}
+                    onChange={(event) =>
+                      updateReservationForm(
+                        setReservationForm,
+                        "planPago",
+                        event.target.value as ReservationForm["planPago"]
+                      )
+                    }
+                  >
+                    <option value="">Seleccionar plan</option>
+                    <option value="contado">Contado</option>
+                    <option value="financiado_usd">Financiado USD</option>
+                    <option value="financiado_pesos_cac">Financiado pesos + CAC</option>
+                    <option value="requiere_revision">Requiere revision</option>
+                  </select>
+                </Field>
                 <TextField
                   label="Monto reserva"
                   value={reservationForm.montoReserva}
+                  type="number"
                   disabled={!canEditReservation}
                   onChange={(value) =>
                     updateReservationForm(setReservationForm, "montoReserva", value)
@@ -450,8 +528,72 @@ function UnitDetailContent() {
                   label="Precio acordado"
                   value={reservationForm.precioAcordado}
                   disabled={!canEditReservation}
+                  type="number"
                   onChange={(value) =>
                     updateReservationForm(setReservationForm, "precioAcordado", value)
+                  }
+                />
+                <div className="rounded-md border bg-muted/20 p-3 md:col-span-2">
+                  <CalculatorContent
+                    calculator={calculatorForm}
+                    calculatorResult={calculatorResult}
+                    disabled={!canEditReservation}
+                    onChange={updateCalculatorValue}
+                    onApply={() => applyCalculatorToReservation(calculatorResult)}
+                  />
+                </div>
+                <TextField
+                  label="Cantidad cuotas"
+                  value={reservationForm.cantidadCuotas}
+                  type="number"
+                  disabled={!canEditReservation}
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "cantidadCuotas", value)
+                  }
+                />
+                <TextField
+                  label="Cuota mensual USD"
+                  value={reservationForm.cuotaMensual}
+                  type="number"
+                  disabled={!canEditReservation}
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "cuotaMensual", value)
+                  }
+                />
+                <TextField
+                  label="Saldo financiado USD"
+                  value={reservationForm.saldoFinanciado}
+                  type="number"
+                  disabled={!canEditReservation}
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "saldoFinanciado", value)
+                  }
+                />
+                <TextField
+                  label="Fecha reserva"
+                  value={reservationForm.fechaReserva}
+                  disabled={!canEditReservation}
+                  type="date"
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "fechaReserva", value)
+                  }
+                />
+                <TextField
+                  label="Fecha firma/inicio"
+                  value={reservationForm.fechaFirma}
+                  disabled={!canEditReservation}
+                  type="date"
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "fechaFirma", value)
+                  }
+                />
+                <TextField
+                  label="Tipo cambio BNA"
+                  value={reservationForm.tipoCambioBna}
+                  type="number"
+                  disabled={!canEditReservation || reservationForm.planPago !== "financiado_pesos_cac"}
+                  onChange={(value) =>
+                    updateReservationForm(setReservationForm, "tipoCambioBna", value)
                   }
                 />
                 <TextField
@@ -462,6 +604,17 @@ function UnitDetailContent() {
                     updateReservationForm(setReservationForm, "notas", value)
                   }
                 />
+                {department.estado === "vendido" || activeReservation?.estado === "realizada" ? (
+                  <label className="flex items-start gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={soldEditUnlocked}
+                      onChange={(event) => setSoldEditUnlocked(event.target.checked)}
+                    />
+                    <span>Confirmo edicion de unidad vendida o reserva realizada.</span>
+                  </label>
+                ) : null}
                 {!canEditReservation ? (
                   <p className="text-sm text-muted-foreground">
                     La unidad debe estar disponible o reservada para guardar reserva.
@@ -500,7 +653,6 @@ function formFromDepartment(department: Departamento): UnitForm {
     superficieTotalM2: department.superficieTotalM2 ?? "",
     orientacion: department.orientacion ?? "",
     precioLista: department.precioLista ?? "",
-    valorM2: department.valorM2 ?? "",
   };
 }
 
@@ -511,9 +663,18 @@ function formFromReservation(reservation: Reserva | null): ReservationForm {
 
   return {
     leadId: reservation.leadId,
-    formaPago: reservation.formaPago ?? "",
+    planPago: paymentPlanFromFields(
+      reservation.formaPago,
+      reservation.modalidadContrato
+    ),
     montoReserva: reservation.montoReserva ?? "",
     precioAcordado: reservation.precioAcordado ?? "",
+    cantidadCuotas: reservation.cantidadCuotas ? String(reservation.cantidadCuotas) : "",
+    cuotaMensual: reservation.cuotaMensual ?? "",
+    saldoFinanciado: reservation.saldoFinanciado ?? "",
+    fechaReserva: reservation.fechaReserva ?? "",
+    fechaFirma: reservation.fechaFirma ?? "",
+    tipoCambioBna: reservation.tipoCambioBna ?? "",
     notas: reservation.notas ?? "",
   };
 }
@@ -529,18 +690,73 @@ function unitRequestBody(form: UnitForm) {
     superficieTotalM2: emptyToNull(form.superficieTotalM2),
     orientacion: emptyToNull(form.orientacion),
     precioLista: emptyToNull(form.precioLista),
-    valorM2: emptyToNull(form.valorM2),
   };
 }
 
 function reservationRequestBody(form: ReservationForm) {
   return {
     leadId: form.leadId,
-    formaPago: emptyToNull(form.formaPago),
+    planPago: form.planPago,
     montoReserva: emptyToNull(form.montoReserva),
     precioAcordado: emptyToNull(form.precioAcordado),
+    cantidadCuotas: form.cantidadCuotas.trim() ? Number(form.cantidadCuotas) : null,
+    cuotaMensual: emptyToNull(form.cuotaMensual),
+    saldoFinanciado: emptyToNull(form.saldoFinanciado),
+    fechaReserva: emptyToNull(form.fechaReserva),
+    fechaFirma: emptyToNull(form.fechaFirma),
+    tipoCambioBna: emptyToNull(form.tipoCambioBna),
     notas: emptyToNull(form.notas),
   };
+}
+
+function createCalculatorForm(
+  department: Departamento | null,
+  reservation: Reserva | null
+): CalculatorForm {
+  const basePrice = reservation?.precioAcordado ?? department?.precioLista ?? "";
+  const price = toNumber(basePrice);
+  const installments = reservation?.cantidadCuotas ?? 48;
+
+  return {
+    precio: price > 0 ? String(Math.round(price)) : "",
+    anticipo: price > 0 ? String(Math.round(price * 0.3)) : "",
+    tasa: "1",
+    plazo: String(installments),
+  };
+}
+
+function calculateReservationCalculator(form: CalculatorForm): CalculatorResult {
+  const precio = toNumber(form.precio);
+  const anticipo = toNumber(form.anticipo);
+  const tasa = toNumber(form.tasa);
+  const plazo = Math.max(0, Math.trunc(toNumber(form.plazo)));
+  const saldo = Math.max(0, precio - anticipo);
+  const cuotaMensual = plazo > 0 ? Math.round((saldo * (1 + (tasa / 100) * plazo)) / plazo) : 0;
+  const totalFinanciado = cuotaMensual * plazo;
+
+  return {
+    saldo: Math.round(saldo),
+    cuotaMensual,
+    totalFinanciado,
+    precioTotalNominal: Math.round(anticipo + totalFinanciado),
+    plazo,
+  };
+}
+
+function calculateValorM2(
+  precioLista: string | null | undefined,
+  superficieTotalM2: string | null | undefined
+) {
+  const price = toNumber(precioLista);
+  const surface = toNumber(superficieTotalM2);
+  if (price <= 0 || surface <= 0) return null;
+  return String(Math.round((price / surface) * 100) / 100);
+}
+
+function toNumber(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return 0;
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? numericValue : 0;
 }
 
 function emptyToNull(value: string) {
@@ -563,7 +779,143 @@ function updateReservationForm<K extends keyof ReservationForm>(
   setReservationForm((current) => ({ ...current, [key]: value }));
 }
 
-function Field({
+
+type CalculatorFieldConfig = {
+  key: keyof CalculatorForm;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  suffix: string;
+};
+
+function CalculatorContent({
+  calculator,
+  calculatorResult,
+  disabled,
+  onChange,
+  onApply,
+}: {
+  calculator: CalculatorForm;
+  calculatorResult: CalculatorResult;
+  disabled: boolean;
+  onChange: (key: keyof CalculatorForm, value: number) => void;
+  onApply: () => void;
+}) {
+  const price = toNumber(calculator.precio);
+  const maxPrice = Math.max(100000, Math.ceil(price / 500) * 500 || 100000);
+  const fields: CalculatorFieldConfig[] = [
+    {
+      key: "precio",
+      label: "Precio",
+      min: 0,
+      max: maxPrice,
+      step: 500,
+      suffix: "USD",
+    },
+    {
+      key: "anticipo",
+      label: "Anticipo",
+      min: 0,
+      max: Math.max(price, 0),
+      step: 500,
+      suffix: "USD",
+    },
+    {
+      key: "tasa",
+      label: "Tasa mensual",
+      min: 0,
+      max: 5,
+      step: 0.1,
+      suffix: "%",
+    },
+    {
+      key: "plazo",
+      label: "Plazo",
+      min: 1,
+      max: 120,
+      step: 1,
+      suffix: "meses",
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">Calculadora</p>
+          <p className="text-xs text-muted-foreground">
+            Anticipo 30%, tasa mensual 1%, plazo 48 por defecto.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled || calculatorResult.plazo <= 0}
+          onClick={onApply}
+        >
+          <Calculator data-icon="inline-start" />
+          Aplicar
+        </Button>
+      </div>
+
+      <div className="space-y-3">
+        {fields.map((field) => {
+          const value = toNumber(calculator[field.key]);
+          const rangeValue = Math.min(Math.max(value, field.min), field.max);
+
+          return (
+            <label key={field.key} className="block space-y-2">
+              <span className="flex items-center justify-between gap-3 text-sm">
+                <span className="font-medium text-foreground">{field.label}</span>
+                <span className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    min={field.min}
+                    max={field.max}
+                    step={field.step}
+                    value={calculator[field.key]}
+                    onChange={(event) => onChange(field.key, Number(event.target.value))}
+                    disabled={disabled}
+                    className="h-8 w-28 text-right"
+                  />
+                  <span className="w-12 text-left text-xs text-muted-foreground">
+                    {field.suffix}
+                  </span>
+                </span>
+              </span>
+              <input
+                type="range"
+                min={field.min}
+                max={field.max}
+                step={field.step}
+                value={rangeValue}
+                onChange={(event) => onChange(field.key, Number(event.target.value))}
+                disabled={disabled}
+                className="w-full accent-green-700"
+              />
+            </label>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[
+          ["Cuota mensual", formatUsd(String(calculatorResult.cuotaMensual))],
+          ["Saldo", formatUsd(String(calculatorResult.saldo))],
+          ["Total financiado", formatUsd(String(calculatorResult.totalFinanciado))],
+          ["Precio total nominal", formatUsd(String(calculatorResult.precioTotalNominal))],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-md border bg-background px-3 py-2">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="text-base font-semibold text-foreground">{value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}function Field({
   label,
   children,
 }: {
@@ -582,16 +934,20 @@ function TextField({
   label,
   value,
   disabled,
+  type,
   onChange,
 }: {
   label: string;
   value: string;
   disabled?: boolean;
+  type?: string;
   onChange: (value: string) => void;
 }) {
   return (
     <Field label={label}>
       <Input
+        type={type}
+        inputMode={type === "number" ? "decimal" : undefined}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}

@@ -16,6 +16,11 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "any",
         type: "image/x-icon",
       },
+      {
+        src: "/brand/propio-icon-300.png",
+        sizes: "300x300",
+        type: "image/png",
+      },
     ],
   };
 }

@@ -50,6 +50,9 @@ export type Departamento = {
   estado: "disponible" | "reservado" | "vendido" | "bloqueado" | "no_disponible";
   precioLista: string | null;
   valorM2: string | null;
+  anticipo: string | null;
+  saldo: string | null;
+  cuotas: number | null;
 };
 
 export type Lead = {
@@ -76,6 +79,13 @@ export type Reserva = {
   formaPago: string | null;
   montoReserva: string | null;
   precioAcordado: string | null;
+  modalidadContrato: "usd_fijo" | "pesos_cac" | "requiere_revision" | null;
+  cantidadCuotas: number | null;
+  cuotaMensual: string | null;
+  saldoFinanciado: string | null;
+  fechaReserva: string | null;
+  fechaFirma: string | null;
+  tipoCambioBna: string | null;
   notas: string | null;
   leadNombre: string | null;
   leadEmail: string | null;

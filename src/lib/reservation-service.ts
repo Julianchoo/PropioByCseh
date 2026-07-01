@@ -7,11 +7,18 @@ export type CreateReservationInput = {
   departamentoId: string;
   leadId: string;
   comercialId: string;
-  formaPago?: string;
-  montoReserva?: string;
-  precioAcordado?: string;
+  formaPago?: string | undefined;
+  montoReserva?: string | undefined;
+  precioAcordado?: string | undefined;
+  modalidadContrato?: "usd_fijo" | "pesos_cac" | "requiere_revision" | null | undefined;
+  cantidadCuotas?: number | null | undefined;
+  cuotaMensual?: string | null | undefined;
+  saldoFinanciado?: string | null | undefined;
+  fechaReserva?: string | null | undefined;
+  fechaFirma?: string | null | undefined;
+  tipoCambioBna?: string | null | undefined;
   expiresAt?: Date;
-  notas?: string;
+  notas?: string | undefined;
   metadata?: Record<string, unknown>;
 };
 
@@ -85,6 +92,13 @@ export async function createReservation(input: CreateReservationInput) {
         formaPago: input.formaPago,
         montoReserva: input.montoReserva,
         precioAcordado: input.precioAcordado,
+        modalidadContrato: input.modalidadContrato,
+        cantidadCuotas: input.cantidadCuotas,
+        cuotaMensual: input.cuotaMensual,
+        saldoFinanciado: input.saldoFinanciado,
+        fechaReserva: input.fechaReserva,
+        fechaFirma: input.fechaFirma,
+        tipoCambioBna: input.tipoCambioBna,
         expiresAt: input.expiresAt,
         notas: input.notas,
         metadata: input.metadata ?? {},

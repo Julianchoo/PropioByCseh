@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth-client";
+import { paymentPlanFromFields, type PaymentPlan } from "@/lib/payment-plan";
 import {
   AuthRequiredCard,
   formatUsd,
@@ -41,7 +42,7 @@ const serverSnapshot = () => false;
 type ReservationForm = {
   departamentoId: string;
   leadId: string;
-  formaPago: string;
+  planPago: PaymentPlan | "";
   montoReserva: string;
   precioAcordado: string;
   notas: string;
@@ -50,7 +51,7 @@ type ReservationForm = {
 const emptyReservationForm: ReservationForm = {
   departamentoId: "",
   leadId: "",
-  formaPago: "",
+  planPago: "",
   montoReserva: "",
   precioAcordado: "",
   notas: "",
@@ -176,9 +177,7 @@ function ReservationsContent() {
           proyectoId: projectData.proyecto.id,
           departamentoId: newReservation.departamentoId,
           leadId: newReservation.leadId,
-          ...(newReservation.formaPago.trim() && {
-            formaPago: newReservation.formaPago,
-          }),
+          planPago: newReservation.planPago,
           ...(newReservation.montoReserva.trim() && {
             montoReserva: newReservation.montoReserva,
           }),
@@ -289,7 +288,7 @@ function ReservationsContent() {
                 <tr className="border-b text-left">
                   <th className="p-2">Lead</th>
                   <th className="p-2">Unidad</th>
-                  <th className="p-2">Forma de pago</th>
+                  <th className="p-2">Plan de pago</th>
                   <th className="p-2">Monto reserva</th>
                   <th className="p-2">Precio acordado</th>
                   <th className="p-2">Estado</th>
@@ -314,7 +313,7 @@ function ReservationsContent() {
                           ? `${department.piso} / ${department.unidad}`
                           : reservation.departamentoId}
                       </td>
-                      <td className="p-2">{reservation.formaPago ?? "-"}</td>
+                      <td className="p-2">{paymentPlanLabel(paymentPlanFromFields(reservation.formaPago, reservation.modalidadContrato))}</td>
                       <td className="p-2">{formatUsd(reservation.montoReserva)}</td>
                       <td className="p-2">{formatUsd(reservation.precioAcordado)}</td>
                       <td className="p-2">
@@ -406,19 +405,29 @@ function ReservationsContent() {
                   ))}
                 </select>
               </Field>
-              <Field label="Forma de pago">
-                <Input
-                  value={newReservation.formaPago}
+              <Field label="Plan de pago">
+                <select
+                  required
+                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  value={newReservation.planPago}
                   onChange={(event) =>
                     setNewReservation((current) => ({
                       ...current,
-                      formaPago: event.target.value,
+                      planPago: event.target.value as ReservationForm["planPago"],
                     }))
                   }
-                />
+                >
+                  <option value="">Seleccionar plan</option>
+                  <option value="contado">Contado</option>
+                  <option value="financiado_usd">Financiado USD</option>
+                  <option value="financiado_pesos_cac">Financiado pesos + CAC</option>
+                  <option value="requiere_revision">Requiere revision</option>
+                </select>
               </Field>
               <Field label="Monto reserva">
                 <Input
+                  type="number"
+                  inputMode="decimal"
                   value={newReservation.montoReserva}
                   onChange={(event) =>
                     setNewReservation((current) => ({
@@ -430,6 +439,8 @@ function ReservationsContent() {
               </Field>
               <Field label="Precio acordado">
                 <Input
+                  type="number"
+                  inputMode="decimal"
                   value={newReservation.precioAcordado}
                   onChange={(event) =>
                     setNewReservation((current) => ({
@@ -466,6 +477,13 @@ function ReservationsContent() {
   );
 }
 
+function paymentPlanLabel(plan: PaymentPlan | "") {
+  if (plan === "contado") return "Contado";
+  if (plan === "financiado_usd") return "Financiado USD";
+  if (plan === "financiado_pesos_cac") return "Financiado pesos + CAC";
+  if (plan === "requiere_revision") return "Requiere revision";
+  return "-";
+}
 function Field({
   label,
   children,

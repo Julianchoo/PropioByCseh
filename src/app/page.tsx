@@ -46,56 +46,83 @@ const landingCapabilities = [
 
 export default function Home() {
   return (
-    <div className="bg-background">
-      <section className="border-b">
-        <div className="container mx-auto grid gap-10 px-4 py-12 lg:grid-cols-[1fr_420px] lg:items-center">
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">CRM multi-proyecto</Badge>
-              <Badge variant="outline">Landing publica por edificio</Badge>
+    <div className="bg-background text-foreground">
+      <section className="border-b border-border/60">
+        <div className="mx-auto grid max-w-[1880px] gap-16 px-5 py-14 sm:px-7 md:py-20 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:px-8 lg:py-24">
+          <div className="flex max-w-4xl flex-col gap-10">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge className="border-foreground bg-background px-3 py-1 text-sm font-normal text-foreground shadow-none" variant="outline">
+                CRM multi-proyecto
+              </Badge>
+              <Badge className="border-border bg-secondary px-3 py-1 text-sm font-normal text-foreground shadow-none" variant="secondary">
+                Landing publica por edificio
+              </Badge>
             </div>
-            <div className="flex flex-col gap-4">
-              <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
+            <div className="flex flex-col gap-6">
+              <h1 className="max-w-3xl text-5xl font-normal leading-none tracking-normal sm:text-6xl lg:text-7xl">
                 Propio by Cseh
               </h1>
-              <p className="max-w-2xl text-lg leading-7 text-muted-foreground">
+              <p className="max-w-2xl text-xl leading-8 text-foreground sm:text-2xl sm:leading-9">
                 Superficie publica y CRM interno para administrar proyectos
                 inmobiliarios, consultas, unidades, reservas, documentos y
                 reportes sin mezclar datos entre edificios.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild>
+              <Button asChild className="h-12 rounded-none px-6 text-base font-normal">
                 <Link href="/dashboard">
                   Entrar al CRM
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button
+                asChild
+                variant="outline"
+                className="h-12 rounded-none border-foreground px-6 text-base font-normal"
+              >
                 <Link href="#consulta">Ver formulario publico</Link>
               </Button>
             </div>
           </div>
 
-          <Card id="consulta">
-            <CardHeader>
-              <CardTitle>Consulta de proyecto</CardTitle>
-              <CardDescription>
+          <Card id="consulta" className="rounded-none border-foreground shadow-none">
+            <CardHeader className="gap-3 p-7">
+              <CardTitle className="text-2xl font-normal">
+                Consulta de proyecto
+              </CardTitle>
+              <CardDescription className="text-base leading-6 text-muted-foreground">
                 Primer formulario publico para generar leads por proyecto.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-7 pt-0">
               <form className="flex flex-col gap-4">
-                <Input placeholder="Proyecto de interes" aria-label="Proyecto" />
-                <Input placeholder="Nombre y apellido" aria-label="Nombre" />
-                <Input placeholder="Email" type="email" aria-label="Email" />
-                <Input placeholder="Telefono" aria-label="Telefono" />
+                <Input
+                  placeholder="Proyecto de interes"
+                  aria-label="Proyecto"
+                  className="rounded-none border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0"
+                />
+                <Input
+                  placeholder="Nombre y apellido"
+                  aria-label="Nombre"
+                  className="rounded-none border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0"
+                />
+                <Input
+                  placeholder="Email"
+                  type="email"
+                  aria-label="Email"
+                  className="rounded-none border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0"
+                />
+                <Input
+                  placeholder="Telefono"
+                  aria-label="Telefono"
+                  className="rounded-none border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0"
+                />
                 <Textarea
                   placeholder="Mensaje"
                   aria-label="Mensaje"
-                  className="min-h-24"
+                  className="min-h-28 rounded-none border-x-0 border-t-0 px-0 shadow-none focus-visible:ring-0"
                 />
-                <Button type="button" disabled>
+                <Button type="button" disabled className="mt-2 h-12 rounded-none text-base font-normal">
                   Conectar formulario
                 </Button>
               </form>
@@ -104,30 +131,32 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="operacion" className="container mx-auto px-4 py-12">
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <div className="flex flex-col gap-3">
-            <Badge className="w-fit" variant="outline">
+      <section id="operacion" className="mx-auto max-w-[1880px] px-5 py-16 sm:px-7 md:py-24 lg:px-8">
+        <div className="grid gap-12 lg:grid-cols-[340px_1fr]">
+          <div className="flex flex-col gap-5">
+            <Badge className="w-fit rounded-none border-foreground bg-background px-3 py-1 text-sm font-normal text-foreground" variant="outline">
               Superficies principales
             </Badge>
-            <h2 className="text-2xl font-semibold">
+            <h2 className="text-3xl font-normal leading-tight">
               De la landing al documento de reserva.
             </h2>
-            <p className="text-sm leading-6 text-muted-foreground">
+            <p className="text-base leading-7 text-muted-foreground">
               La primera pantalla ya organiza el producto alrededor del proyecto
               activo: publicacion, captacion, inventario, reserva y salida
               documental.
             </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2">
             {landingCapabilities.map((item) => (
-              <Card key={item.title}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <item.icon className="h-5 w-5 text-muted-foreground" />
+              <Card key={item.title} className="rounded-none border-0 bg-background shadow-none">
+                <CardHeader className="gap-5 p-7">
+                  <CardTitle className="flex items-center gap-3 text-xl font-normal">
+                    <item.icon className="h-5 w-5 text-foreground" />
                     {item.title}
                   </CardTitle>
-                  <CardDescription>{item.text}</CardDescription>
+                  <CardDescription className="text-base leading-7 text-muted-foreground">
+                    {item.text}
+                  </CardDescription>
                 </CardHeader>
               </Card>
             ))}
@@ -135,30 +164,30 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t bg-muted/30">
-        <div className="container mx-auto grid gap-6 px-4 py-12 md:grid-cols-3">
-          <div className="flex flex-col gap-2">
-            <MapPin className="h-5 w-5 text-muted-foreground" />
-            <h3 className="font-semibold">Datos publicos</h3>
-            <p className="text-sm text-muted-foreground">
+      <section className="border-t border-border/60 bg-background">
+        <div className="mx-auto grid max-w-[1880px] gap-8 px-5 py-16 sm:px-7 md:grid-cols-3 md:py-20 lg:px-8">
+          <div className="flex flex-col gap-4">
+            <MapPin className="h-5 w-5 text-foreground" />
+            <h3 className="text-xl font-normal">Datos publicos</h3>
+            <p className="text-base leading-7 text-muted-foreground">
               Nombre, ubicacion, descripcion, imagenes y estado comercial por
               proyecto.
             </p>
           </div>
           <Separator className="md:hidden" />
-          <div className="flex flex-col gap-2">
-            <LineChart className="h-5 w-5 text-muted-foreground" />
-            <h3 className="font-semibold">Reportes filtrables</h3>
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col gap-4">
+            <LineChart className="h-5 w-5 text-foreground" />
+            <h3 className="text-xl font-normal">Reportes filtrables</h3>
+            <p className="text-base leading-7 text-muted-foreground">
               Reportes y exportaciones pensados para ejecutarse por proyecto o
               en vista consolidada.
             </p>
           </div>
           <Separator className="md:hidden" />
-          <div className="flex flex-col gap-2">
-            <FileText className="h-5 w-5 text-muted-foreground" />
-            <h3 className="font-semibold">Templates por proyecto</h3>
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col gap-4">
+            <FileText className="h-5 w-5 text-foreground" />
+            <h3 className="text-xl font-normal">Templates por proyecto</h3>
+            <p className="text-base leading-7 text-muted-foreground">
               Documentos DOCX preparados para plantillas seleccionables segun el
               edificio.
             </p>

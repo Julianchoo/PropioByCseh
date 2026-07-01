@@ -1,11 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { isAuthError, requireApiAuth } from "@/lib/api-auth";
+import { createContratoForReserva } from "@/lib/cuenta-corriente";
 import { db } from "@/lib/db";
 import { departamentos, reservas } from "@/lib/schema";
 
 const updateReservationSchema = z.object({
   estado: z.enum(["activa", "realizada", "cancelada", "vencida"]),
+  confirmarEdicionVendida: z.boolean().optional(),
 });
 
 export async function PATCH(
@@ -30,7 +32,7 @@ export async function PATCH(
   }
 
   const [currentReservation] = await db
-    .select({ comercialId: reservas.comercialId })
+    .select({ comercialId: reservas.comercialId, estado: reservas.estado })
     .from(reservas)
     .where(eq(reservas.id, id))
     .limit(1);
@@ -49,6 +51,16 @@ export async function PATCH(
     );
   }
 
+  if (
+    currentReservation.estado === "realizada" &&
+    !parsed.data.confirmarEdicionVendida
+  ) {
+    return Response.json(
+      { error: "Confirma la edicion de una reserva realizada." },
+      { status: 409 }
+    );
+  }
+
   const result = await db.transaction(async (tx) => {
     const [reservation] = await tx
       .select()
@@ -56,9 +68,7 @@ export async function PATCH(
       .where(eq(reservas.id, id))
       .limit(1);
 
-    if (!reservation) {
-      return null;
-    }
+    if (!reservation) return null;
 
     const now = new Date();
     const [updatedReservation] = await tx
@@ -96,6 +106,22 @@ export async function PATCH(
 
   if (!result) {
     return Response.json({ error: "Reserva no encontrada." }, { status: 404 });
+  }
+
+  if (
+    parsed.data.estado === "realizada" &&
+    result.formaPago !== "contado" &&
+    (result.modalidadContrato === "usd_fijo" || result.modalidadContrato === "pesos_cac")
+  ) {
+    const cuentaResult = await createContratoForReserva(
+      result.id,
+      {
+        modalidad: result.modalidadContrato,
+        tipoCambioBna: result.tipoCambioBna ? Number(result.tipoCambioBna) : null,
+      },
+      authResult.user
+    );
+    return Response.json({ reserva: result, cuentaCorriente: cuentaResult });
   }
 
   return Response.json({ reserva: result });
