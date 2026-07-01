@@ -19,6 +19,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -324,7 +333,7 @@ function UnitDetailContent() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {projectData
-              ? `${projectData.proyecto.nombre} · Piso ${department?.piso ?? "-"}`
+              ? `${projectData.proyecto.nombre} - Piso ${department?.piso ?? "-"}`
               : "Detalle de unidad."}
           </p>
         </div>
@@ -361,7 +370,7 @@ function UnitDetailContent() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Estado">
                     <select
-                      className="h-10 rounded-md border bg-background px-3 text-sm"
+                      className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
                       value={unitForm.estado}
                       onChange={(event) =>
                         updateUnitForm(
@@ -380,7 +389,7 @@ function UnitDetailContent() {
                   </Field>
                   <Field label="Tipo de unidad">
                     <select
-                      className="h-10 rounded-md border bg-background px-3 text-sm"
+                      className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
                       value={unitForm.tipoUnidad}
                       onChange={(event) =>
                         updateUnitForm(
@@ -453,7 +462,7 @@ function UnitDetailContent() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="min-w-0 overflow-hidden">
             <CardHeader>
               <CardTitle>Reserva</CardTitle>
               <CardDescription>
@@ -461,9 +470,9 @@ function UnitDetailContent() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form className="grid gap-4" onSubmit={saveReservation}>
+              <form className="grid min-w-0 gap-4 sm:grid-cols-2" onSubmit={saveReservation}>
                 {activeReservation ? (
-                  <div className="rounded-md border bg-muted/30 p-3 text-sm">
+                  <div className="min-w-0 rounded-md border bg-muted/30 p-3 text-sm sm:col-span-2">
                     <p className="font-medium">Reserva activa</p>
                     <p className="text-muted-foreground">
                       {selectedLead
@@ -475,7 +484,7 @@ function UnitDetailContent() {
                 <Field label="Lead">
                   <select
                     required
-                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                    className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
                     value={reservationForm.leadId}
                     disabled={!canEditReservation || saving === "reservation"}
                     onChange={(event) =>
@@ -497,7 +506,7 @@ function UnitDetailContent() {
                 <Field label="Plan de pago">
                   <select
                     required
-                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                    className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
                     value={reservationForm.planPago}
                     disabled={!canEditReservation}
                     onChange={(event) =>
@@ -533,14 +542,42 @@ function UnitDetailContent() {
                     updateReservationForm(setReservationForm, "precioAcordado", value)
                   }
                 />
-                <div className="rounded-md border bg-muted/20 p-3 md:col-span-2">
-                  <CalculatorContent
-                    calculator={calculatorForm}
-                    calculatorResult={calculatorResult}
-                    disabled={!canEditReservation}
-                    onChange={updateCalculatorValue}
-                    onApply={() => applyCalculatorToReservation(calculatorResult)}
-                  />
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-md border bg-muted/20 p-3 sm:col-span-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">Calculadora</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      Anticipo 30%, tasa mensual 1%, plazo 48 por defecto.
+                    </p>
+                  </div>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        disabled={!canEditReservation}
+                        aria-label="Abrir calculadora"
+                      >
+                        <Calculator className="h-4 w-4" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Calculadora</DialogTitle>
+                        <DialogDescription>
+                          Ajusta precio, anticipo, tasa y plazo; despues aplica el resultado a la reserva.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <CalculatorContent
+                        calculator={calculatorForm}
+                        calculatorResult={calculatorResult}
+                        disabled={!canEditReservation}
+                        onChange={updateCalculatorValue}
+                        onApply={() => applyCalculatorToReservation(calculatorResult)}
+                        closeOnApply
+                      />
+                    </DialogContent>
+                  </Dialog>
                 </div>
                 <TextField
                   label="Cantidad cuotas"
@@ -605,7 +642,7 @@ function UnitDetailContent() {
                   }
                 />
                 {department.estado === "vendido" || activeReservation?.estado === "realizada" ? (
-                  <label className="flex items-start gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+                  <label className="flex min-w-0 items-start gap-2 rounded-md border bg-muted/30 p-3 text-sm sm:col-span-2">
                     <input
                       type="checkbox"
                       className="mt-1"
@@ -795,12 +832,14 @@ function CalculatorContent({
   disabled,
   onChange,
   onApply,
+  closeOnApply = false,
 }: {
   calculator: CalculatorForm;
   calculatorResult: CalculatorResult;
   disabled: boolean;
   onChange: (key: keyof CalculatorForm, value: number) => void;
   onApply: () => void;
+  closeOnApply?: boolean;
 }) {
   const price = toNumber(calculator.precio);
   const maxPrice = Math.max(100000, Math.ceil(price / 500) * 500 || 100000);
@@ -848,16 +887,31 @@ function CalculatorContent({
             Anticipo 30%, tasa mensual 1%, plazo 48 por defecto.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled || calculatorResult.plazo <= 0}
-          onClick={onApply}
-        >
-          <Calculator data-icon="inline-start" />
-          Aplicar
-        </Button>
+        {closeOnApply ? (
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled || calculatorResult.plazo <= 0}
+              onClick={onApply}
+            >
+              <Calculator data-icon="inline-start" />
+              Aplicar
+            </Button>
+          </DialogClose>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled || calculatorResult.plazo <= 0}
+            onClick={onApply}
+          >
+            <Calculator data-icon="inline-start" />
+            Aplicar
+          </Button>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -915,7 +969,9 @@ function CalculatorContent({
       </div>
     </div>
   );
-}function Field({
+}
+
+function Field({
   label,
   children,
 }: {
@@ -951,6 +1007,7 @@ function TextField({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
+        className="w-full min-w-0"
       />
     </Field>
   );
